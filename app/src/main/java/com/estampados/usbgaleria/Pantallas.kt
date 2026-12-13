@@ -53,6 +53,9 @@ import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import java.io.File
@@ -251,7 +254,9 @@ private fun Galeria(
     var buscando by rememberSaveable { mutableStateOf(false) }
     var texto by rememberSaveable { mutableStateOf("") }
     var elegida by remember { mutableStateOf<Foto?>(null) }
-    var ultimaElegida by remember { mutableStateOf<Foto?>(null) }
+    // Resultados de la búsqueda con los que se abrió el diseño (para deslizar entre ellos)
+    var resultadosElegidos by remember { mutableStateOf<List<Foto>>(emptyList()) }
+    var indiceElegido by remember { mutableIntStateOf(0) }
 
     // Pedido del cliente actual
     val pedido = remember { mutableStateListOf<ItemPedido>() }
@@ -347,7 +352,9 @@ private fun Galeria(
                 cantidadPedido = cantidadPedido,
                 onVerPedido = { viendoPedido = true },
                 onElegir = { foto ->
-                    ultimaElegida = foto
+                    val lista = fotos.buscar(texto)
+                    resultadosElegidos = lista
+                    indiceElegido = lista.indexOf(foto).coerceAtLeast(0)
                     elegida = foto
                     // Deja el carrusel parado en ese diseño
                     val indice = orden.indexOf(foto)
@@ -365,18 +372,21 @@ private fun Galeria(
             enter = fadeIn() + scaleIn(initialScale = 0.96f),
             exit = fadeOut(),
         ) {
-            ultimaElegida?.let { foto ->
-                PantallaDiseno(
-                    foto = foto,
-                    tallas = ajustes.tallas,
-                    onVolver = { elegida = null },
-                    onAgregar = { talla, cantidad ->
-                        pedido.agregar(ItemPedido(foto, talla, cantidad))
-                        aviso = "Agregado: ${foto.nombre} · Talla $talla"
-                        elegida = null
-                        buscando = true
-                    },
-                )
+            if (resultadosElegidos.isNotEmpty()) {
+                key(resultadosElegidos, indiceElegido) {
+                    PantallaDiseno(
+                        fotos = resultadosElegidos,
+                        inicial = indiceElegido,
+                        tallas = ajustes.tallas,
+                        onVolver = { elegida = null },
+                        onAgregar = { foto, talla, cantidad ->
+                            pedido.agregar(ItemPedido(foto, talla, cantidad))
+                            aviso = "Agregado: ${foto.nombre} · Talla $talla"
+                            elegida = null
+                            buscando = true
+                        },
+                    )
+                }
             }
         }
 
@@ -586,7 +596,7 @@ private fun Carrusel(
                             contentDescription = "Logo",
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
-                                .size(48.dp)
+                                .size(ajustes.tamanoLogo.dp)
                                 .clip(RoundedCornerShape(12.dp)),
                         )
                     }
@@ -820,13 +830,16 @@ private fun Miniatura(foto: Foto, onClick: () -> Unit) {
 
 @Composable
 private fun PantallaDiseno(
-    foto: Foto,
+    fotos: List<Foto>,
+    inicial: Int,
     tallas: List<String>,
     onVolver: () -> Unit,
-    onAgregar: (talla: String, cantidad: Int) -> Unit,
+    onAgregar: (foto: Foto, talla: String, cantidad: Int) -> Unit,
 ) {
-    var enCamiseta by remember { mutableStateOf(true) }
     var eligiendoTalla by remember { mutableStateOf(false) }
+    val pager = rememberPagerState(initialPage = inicial.coerceIn(0, maxOf(0, fotos.lastIndex))) { fotos.size }
+    val scope = rememberCoroutineScope()
+    val foto = fotos[pager.currentPage.coerceIn(0, fotos.lastIndex)]
 
     Box(
         Modifier
@@ -860,7 +873,12 @@ private fun PantallaDiseno(
                 BotonCircular(Icons.AutoMirrored.Filled.ArrowBack, "Volver al buscador", onVolver)
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("DISEÑO", style = MaterialTheme.typography.labelLarge, color = Rosa, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (fotos.size > 1) "DISEÑO ${pager.currentPage + 1} DE ${fotos.size}" else "DISEÑO",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Rosa,
+                        fontWeight = FontWeight.Bold,
+                    )
                     Text(
                         foto.nombre,
                         style = MaterialTheme.typography.titleLarge,
@@ -869,18 +887,56 @@ private fun PantallaDiseno(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Spacer(Modifier.width(12.dp))
-                SelectorVista(enCamiseta) { enCamiseta = it }
             }
 
-            ZonaPrevia(
-                foto,
-                enCamiseta,
+            // Diseños del resultado de búsqueda: se deslizan de lado
+            Box(
                 Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-            )
+                    .padding(vertical = 16.dp)
+            ) {
+                HorizontalPager(
+                    state = pager,
+                    modifier = Modifier.fillMaxSize(),
+                    beyondViewportPageCount = 1,
+                ) { pagina ->
+                    AsyncImage(
+                        model = fotos[pagina].uri,
+                        contentDescription = fotos[pagina].nombre,
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+
+                if (fotos.size > 1) {
+                    if (pager.currentPage > 0) {
+                        BotonCircular(
+                            Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            "Diseño anterior",
+                            { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } },
+                            Modifier.align(Alignment.CenterStart),
+                        )
+                    }
+                    if (pager.currentPage < fotos.lastIndex) {
+                        BotonCircular(
+                            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            "Diseño siguiente",
+                            { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } },
+                            Modifier.align(Alignment.CenterEnd),
+                        )
+                    }
+                }
+            }
+
+            if (fotos.size > 1) {
+                Text(
+                    "Desliza para ver los otros diseños de tu búsqueda",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextoSuave,
+                )
+                Spacer(Modifier.height(10.dp))
+            }
 
             Row(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -899,7 +955,7 @@ private fun PantallaDiseno(
                 tallas = tallas,
                 onAgregar = { talla, cantidad ->
                     eligiendoTalla = false
-                    onAgregar(talla, cantidad)
+                    onAgregar(foto, talla, cantidad)
                 },
                 onCancelar = { eligiendoTalla = false },
             )

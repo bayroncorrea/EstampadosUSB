@@ -376,6 +376,29 @@ fun PantallaAdmin(
                         }
                     }
 
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Tamaño del logo", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                        Text("${ajustes.tamanoLogo}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Rosa)
+                    }
+                    Slider(
+                        value = ajustes.tamanoLogo.toFloat(),
+                        onValueChange = { onAjustes(ajustes.copy(tamanoLogo = it.roundToInt())) },
+                        valueRange = 24f..160f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = Rosa,
+                            activeTrackColor = Violeta,
+                            inactiveTrackColor = SuperficieAlta,
+                        ),
+                    )
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("Pequeño" to 36, "Mediano" to 56, "Grande" to 88, "Muy grande" to 128).forEach { (nombre, tam) ->
+                            Opcion(nombre, ajustes.tamanoLogo == tam) { onAjustes(ajustes.copy(tamanoLogo = tam)) }
+                        }
+                    }
+
                     CampoTexto("Nombre del negocio", ajustes.nombreNegocio) {
                         onAjustes(ajustes.copy(nombreNegocio = it))
                     }

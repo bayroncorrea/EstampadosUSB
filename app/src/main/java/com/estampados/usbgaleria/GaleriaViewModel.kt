@@ -46,6 +46,7 @@ data class Ajustes(
     val whatsapp: String = "",
     val infoExtra: String = "",
     val logo: String? = null, // ruta del logo copiado dentro de la app
+    val tamanoLogo: Int = 48, // en dp
     // Pedidos
     val tallas: List<String> = TALLAS_INICIALES,
 )
@@ -90,6 +91,7 @@ class GaleriaViewModel(app: Application) : AndroidViewModel(app) {
             whatsapp = prefs.getString("whatsapp", "") ?: "",
             infoExtra = prefs.getString("info_extra", "") ?: "",
             logo = prefs.getString("logo", null)?.takeIf { File(it).exists() },
+            tamanoLogo = prefs.getInt("tamano_logo", 48),
             tallas = prefs.getString("tallas", null)
                 ?.split("|")?.filter { it.isNotBlank() }
                 ?: TALLAS_INICIALES,
@@ -114,6 +116,7 @@ class GaleriaViewModel(app: Application) : AndroidViewModel(app) {
             .putString("whatsapp", a.whatsapp)
             .putString("info_extra", a.infoExtra)
             .putString("logo", a.logo)
+            .putInt("tamano_logo", a.tamanoLogo)
             .putString("tallas", a.tallas.joinToString("|"))
             .apply()
     }
