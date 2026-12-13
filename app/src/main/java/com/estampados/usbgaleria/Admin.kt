@@ -218,7 +218,6 @@ fun PantallaAdmin(
     actualizacion: EstadoActualizacion,
     onBuscarActualizacion: () -> Unit,
     onDescargarActualizacion: () -> Unit,
-    onInstalarActualizacion: (File) -> Unit,
     onCerrar: () -> Unit,
 ) {
     var proximo by remember { mutableIntStateOf(proximoNumeroPedido) }
@@ -501,25 +500,16 @@ fun PantallaAdmin(
                 Tarjeta("Actualizaciones") {
                     Text("Versión instalada: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
                     val nueva = actualizacion.disponible
-                    val progreso = actualizacion.progreso
-                    val archivo = actualizacion.archivo
                     when {
-                        progreso != null -> {
-                            Text("Descargando versión ${nueva?.version ?: ""}… ${(progreso * 100).roundToInt()} %")
-                            LinearProgressIndicator(
-                                progress = { progreso },
-                                color = Rosa,
-                                trackColor = SuperficieAlta,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                        }
-                        archivo != null -> {
-                            Text("Versión ${nueva?.version ?: ""} descargada.", color = Color(0xFF86EFAC))
-                            BotonGradiente("Instalar ahora", Icons.Filled.Check, { onInstalarActualizacion(archivo) }, Modifier.fillMaxWidth())
-                        }
                         nueva != null -> {
                             Text("¡Hay una versión nueva: ${nueva.version}!", color = Color(0xFF86EFAC), fontWeight = FontWeight.Bold)
-                            BotonGradiente("Descargar e instalar", Icons.Filled.Refresh, onDescargarActualizacion, Modifier.fillMaxWidth())
+                            Text(
+                                "Se abre el navegador y se descarga. Luego toca el archivo descargado e «Instalar». " +
+                                    "No se pierde la configuración.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = TextoSuave,
+                            )
+                            BotonGradiente("Descargar actualización", Icons.Filled.Refresh, onDescargarActualizacion, Modifier.fillMaxWidth())
                         }
                         else -> {
                             BotonSecundario(

@@ -215,8 +215,7 @@ fun App(
                     onReiniciarNumeracion = vm::reiniciarNumeracion,
                     actualizacion = actualizacion,
                     onBuscarActualizacion = { vm.buscarActualizacion() },
-                    onDescargarActualizacion = vm::descargarActualizacion,
-                    onInstalarActualizacion = acciones.instalarApk,
+                    onDescargarActualizacion = { acciones.abrirEnlace(LINK_DESCARGA) },
                     onCerrar = { enAdmin = false },
                 )
             }

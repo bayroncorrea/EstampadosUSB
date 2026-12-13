@@ -10,12 +10,12 @@ android {
 
     defaultConfig {
         applicationId = "com.estampados.usbgaleria"
-        minSdk = 26
+        minSdk = 21
         targetSdk = 35
         // Subir estos dos números en cada versión nueva.
         // El release en GitHub debe llamarse "v" + versionName (ej. v1.1).
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Firma fija: así cada versión nueva se instala encima de la anterior

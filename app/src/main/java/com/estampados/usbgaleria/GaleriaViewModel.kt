@@ -203,25 +203,6 @@ class GaleriaViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** Descarga la versión nueva; al terminar queda lista para instalar. */
-    fun descargarActualizacion() {
-        val nueva = _actualizacion.value.disponible ?: return
-        if (_actualizacion.value.progreso != null) return
-        viewModelScope.launch {
-            _actualizacion.update { it.copy(progreso = 0f, mensaje = null, archivo = null) }
-            try {
-                val archivo = withContext(Dispatchers.IO) {
-                    Actualizador.descargar(getApplication(), nueva.urlApk) { p ->
-                        _actualizacion.update { it.copy(progreso = p) }
-                    }
-                }
-                _actualizacion.update { it.copy(progreso = null, archivo = archivo) }
-            } catch (e: Exception) {
-                _actualizacion.update { it.copy(progreso = null, mensaje = "La descarga falló. Intenta otra vez.") }
-            }
-        }
-    }
-
     init {
         if (_estado.value.memoria != null) cargar()
         // Revisa actualizaciones al abrir y luego cada 6 horas
