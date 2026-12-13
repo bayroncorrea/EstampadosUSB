@@ -1,0 +1,44 @@
+name: Compilar y publicar APK
+
+# Cada vez que se suben cambios a GitHub se compila la app
+# y se publica en "Releases" con un link fijo de descarga.
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Compilar APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk EstampadosUSB.apk
+
+      - name: Publicar en Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Estampados USB 1.0.${{ github.run_number }}
+          body: |
+            Versión compilada automáticamente.
+            Descarga directa de la última versión:
+            https://github.com/${{ github.repository }}/releases/latest/download/EstampadosUSB.apk
+          files: EstampadosUSB.apk
+          make_latest: true
