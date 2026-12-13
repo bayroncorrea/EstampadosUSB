@@ -12,9 +12,10 @@ android {
         applicationId = "com.estampados.usbgaleria"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        // En GitHub se numera solo: 1.0.1, 1.0.2…
-        versionName = "1.0." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        // Subir estos dos números en cada versión nueva.
+        // El release en GitHub debe llamarse "v" + versionName (ej. v1.1).
+        versionCode = 2
+        versionName = "1.1"
     }
 
     // Firma fija: así cada versión nueva se instala encima de la anterior
@@ -53,6 +54,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

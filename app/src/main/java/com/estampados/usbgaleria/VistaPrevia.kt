@@ -99,7 +99,7 @@ private fun DrawScope.dibujarCamiseta(color: Color) {
         lineTo(98 * w, 28 * h)
         lineTo(80 * w, 10 * h)
         lineTo(64 * w, 5 * h)      // cuello derecho
-        quadraticBezierTo(50 * w, 17 * h, 36 * w, 5 * h)
+        quadraticTo(50 * w, 17 * h, 36 * w, 5 * h)
         close()
     }
 
@@ -121,7 +121,7 @@ private fun DrawScope.dibujarCamiseta(color: Color) {
     // Cuello
     val cuello = Path().apply {
         moveTo(36 * w, 5 * h)
-        quadraticBezierTo(50 * w, 17 * h, 64 * w, 5 * h)
+        quadraticTo(50 * w, 17 * h, 64 * w, 5 * h)
     }
     drawPath(cuello, lerp(color, Color.Black, 0.3f), style = Stroke(width = 2.4f * w))
 

@@ -104,6 +104,7 @@ fun App(
 ) {
     val estado by vm.estado.collectAsStateWithLifecycle()
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
+    val actualizacion by vm.actualizacion.collectAsStateWithLifecycle()
     var pidiendoPin by remember { mutableStateOf(false) }
     var enAdmin by remember { mutableStateOf(false) }
 
@@ -164,6 +165,19 @@ fun App(
                 )
             }
 
+            // Puntito discreto en la esquina secreta: hay una versión nueva
+            if (actualizacion.disponible != null && !enAdmin) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .safeDrawingPadding()
+                        .padding(10.dp)
+                        .size(10.dp)
+                        .clip(CircleShape)
+                        .background(Rosa)
+                )
+            }
+
             AnimatedVisibility(visible = pidiendoPin, enter = fadeIn(), exit = fadeOut()) {
                 PantallaPin(
                     validar = vm::pinValido,
@@ -196,6 +210,10 @@ fun App(
                     onAbrirAjustesAndroid = acciones.abrirAjustesAndroid,
                     proximoNumeroPedido = vm.proximoNumeroPedido(),
                     onReiniciarNumeracion = vm::reiniciarNumeracion,
+                    actualizacion = actualizacion,
+                    onBuscarActualizacion = { vm.buscarActualizacion() },
+                    onDescargarActualizacion = vm::descargarActualizacion,
+                    onInstalarActualizacion = acciones.instalarApk,
                     onCerrar = { enAdmin = false },
                 )
             }

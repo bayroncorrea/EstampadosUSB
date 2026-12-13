@@ -39,15 +39,23 @@ Extras: pantalla siempre encendida, modo pantalla completa y recarga automática
 3. Conecta el teléfono con depuración USB y presiona ▶ Run, o usa **Build → Build APK(s)**.
    El APK queda en `app/build/outputs/apk/debug/app-debug.apk`.
 
-### Opción B: GitHub (link de descarga)
-1. En Android Studio: menú **Git → GitHub → Share Project on GitHub** (si no aparece "Git", usa **VCS → Share Project on GitHub**).
-2. Inicia sesión con tu cuenta de GitHub, nombre del repositorio `EstampadosUSB`, **desmarca "Private"** y toca **Share**.
-3. GitHub compila la app sola (~5 min, se ve en la pestaña **Actions**) y la publica en **Releases**.
-4. Link fijo para descargar siempre la última versión:
-   `https://github.com/TU_USUARIO/EstampadosUSB/releases/latest/download/EstampadosUSB.apk`
-5. Para publicar cambios: en Android Studio **Git → Commit** (Ctrl+K), escribe qué cambió, y luego **Git → Push** (Ctrl+Shift+K). En unos minutos el link ya descarga la versión nueva.
+### Opción B: Publicar en GitHub (link de descarga y actualizaciones)
+1. Compilar en la CMD:
+   ```
+   cd /d "%USERPROFILE%\Desktop\EstampadosUSB\EstampadosUSB"
+   set "JAVA_HOME=C:\Program Files\Android\Android Studio\jbr"
+   gradlew.bat assembleRelease
+   ```
+2. Entrar a https://github.com/bayroncorrea/EstampadosUSB/releases/new
+3. Etiqueta (tag): **v + versionName** de `app/build.gradle.kts` (ej. `v1.1`).
+4. Arrastrar `app\build\outputs\apk\release\app-release.apk` y tocar **Publish release**.
 
-La app está firmada siempre con la misma llave (`app/firma/estampados.jks`), así cada versión nueva se instala encima de la anterior sin perder la configuración.
+Link fijo de la última versión:
+`https://github.com/bayroncorrea/EstampadosUSB/releases/latest/download/app-release.apk`
+
+**Actualizaciones automáticas:** la app revisa GitHub al abrir y cada 6 horas. Si hay versión nueva aparece un puntito rosado en la esquina secreta; en el panel → «Actualizaciones» → «Descargar e instalar». La primera vez Android pide activar «Permitir de esta fuente».
+
+Para cada versión nueva hay que subir `versionCode` y `versionName` en `app/build.gradle.kts`.
 
 ## Ajustes rápidos
 

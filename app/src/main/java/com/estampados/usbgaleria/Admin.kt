@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -214,6 +215,10 @@ fun PantallaAdmin(
     onAbrirAjustesAndroid: () -> Unit,
     proximoNumeroPedido: Int,
     onReiniciarNumeracion: () -> Unit,
+    actualizacion: EstadoActualizacion,
+    onBuscarActualizacion: () -> Unit,
+    onDescargarActualizacion: () -> Unit,
+    onInstalarActualizacion: (File) -> Unit,
     onCerrar: () -> Unit,
 ) {
     var proximo by remember { mutableIntStateOf(proximoNumeroPedido) }
@@ -467,6 +472,42 @@ fun PantallaAdmin(
                             BotonSecundario("Ajustes de Android", Icons.Filled.Settings, onAbrirAjustesAndroid, Modifier.weight(1f))
                         }
                     }
+                }
+
+                // Actualizaciones
+                Tarjeta("Actualizaciones") {
+                    Text("Versión instalada: ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.bodyLarge)
+                    val nueva = actualizacion.disponible
+                    val progreso = actualizacion.progreso
+                    val archivo = actualizacion.archivo
+                    when {
+                        progreso != null -> {
+                            Text("Descargando versión ${nueva?.version ?: ""}… ${(progreso * 100).roundToInt()} %")
+                            LinearProgressIndicator(
+                                progress = { progreso },
+                                color = Rosa,
+                                trackColor = SuperficieAlta,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        archivo != null -> {
+                            Text("Versión ${nueva?.version ?: ""} descargada.", color = Color(0xFF86EFAC))
+                            BotonGradiente("Instalar ahora", Icons.Filled.Check, { onInstalarActualizacion(archivo) }, Modifier.fillMaxWidth())
+                        }
+                        nueva != null -> {
+                            Text("¡Hay una versión nueva: ${nueva.version}!", color = Color(0xFF86EFAC), fontWeight = FontWeight.Bold)
+                            BotonGradiente("Descargar e instalar", Icons.Filled.Refresh, onDescargarActualizacion, Modifier.fillMaxWidth())
+                        }
+                        else -> {
+                            BotonSecundario(
+                                if (actualizacion.buscando) "Buscando…" else "Buscar actualización",
+                                Icons.Filled.Refresh,
+                                onBuscarActualizacion,
+                                Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+                    actualizacion.mensaje?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = TextoSuave) }
                 }
 
                 // Memoria

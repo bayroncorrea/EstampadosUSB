@@ -172,8 +172,63 @@ class GaleriaViewModel(app: Application) : AndroidViewModel(app) {
             .digest("estampados:$texto".toByteArray())
             .joinToString("") { "%02x".format(it) }
 
+    // ---------------- Actualizaciones ----------------
+
+    private val _actualizacion = MutableStateFlow(EstadoActualizacion())
+    val actualizacion = _actualizacion.asStateFlow()
+
+    /** Pregunta a GitHub si hay una versión nueva. */
+    fun buscarActualizacion(manual: Boolean = true) {
+        if (_actualizacion.value.buscando || _actualizacion.value.progreso != null) return
+        viewModelScope.launch {
+            _actualizacion.update { it.copy(buscando = true, mensaje = null) }
+            try {
+                val nueva = withContext(Dispatchers.IO) { Actualizador.buscar(BuildConfig.VERSION_NAME) }
+                _actualizacion.update {
+                    it.copy(
+                        buscando = false,
+                        disponible = nueva,
+                        archivo = if (nueva == null) null else it.archivo,
+                        mensaje = if (nueva == null && manual) "Ya tienes la última versión." else null,
+                    )
+                }
+            } catch (e: Exception) {
+                _actualizacion.update {
+                    it.copy(buscando = false, mensaje = if (manual) "No se pudo revisar (¿hay internet?)." else null)
+                }
+            }
+        }
+    }
+
+    /** Descarga la versión nueva; al terminar queda lista para instalar. */
+    fun descargarActualizacion() {
+        val nueva = _actualizacion.value.disponible ?: return
+        if (_actualizacion.value.progreso != null) return
+        viewModelScope.launch {
+            _actualizacion.update { it.copy(progreso = 0f, mensaje = null, archivo = null) }
+            try {
+                val archivo = withContext(Dispatchers.IO) {
+                    Actualizador.descargar(getApplication(), nueva.urlApk) { p ->
+                        _actualizacion.update { it.copy(progreso = p) }
+                    }
+                }
+                _actualizacion.update { it.copy(progreso = null, archivo = archivo) }
+            } catch (e: Exception) {
+                _actualizacion.update { it.copy(progreso = null, mensaje = "La descarga falló. Intenta otra vez.") }
+            }
+        }
+    }
+
     init {
         if (_estado.value.memoria != null) cargar()
+        // Revisa actualizaciones al abrir y luego cada 6 horas
+        viewModelScope.launch {
+            delay(5_000)
+            while (true) {
+                buscarActualizacion(manual = false)
+                delay(6 * 60 * 60 * 1000L)
+            }
+        }
     }
 
     /** El usuario eligió la memoria USB en el selector de Android. */

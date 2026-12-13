@@ -23,6 +23,8 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -36,6 +38,7 @@ class AccionesSistema(
     val elegirAppInicio: () -> Unit,
     val abrirAjustesAndroid: () -> Unit,
     val abrirEnlace: (String) -> Unit,
+    val instalarApk: (File) -> Unit,
 )
 
 class MainActivity : ComponentActivity() {
@@ -104,6 +107,7 @@ class MainActivity : ComponentActivity() {
                 soltarPantalla()
                 abrir(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             },
+            instalarApk = ::instalarApk,
         )
 
         setContent {
@@ -208,6 +212,32 @@ class MainActivity : ComponentActivity() {
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(this, "No se pudo abrir", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    // -----------------------------------------------------------------------
+    // Actualizaciones
+    // -----------------------------------------------------------------------
+
+    /** Abre el instalador de Android con el APK descargado. */
+    private fun instalarApk(archivo: File) {
+        soltarPantalla()
+        if (!packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(
+                this,
+                "Activa «Permitir de esta fuente» y vuelve a tocar «Instalar ahora»",
+                Toast.LENGTH_LONG,
+            ).show()
+            abrir(
+                Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+            )
+            return
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.archivos", archivo)
+        val instalar = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        abrir(instalar)
     }
 
     // -----------------------------------------------------------------------
